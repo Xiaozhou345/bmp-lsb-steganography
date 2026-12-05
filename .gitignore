@@ -41,6 +41,14 @@ env/
 /reference/
 /outputs/
 *.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+
+# 教师原始素材仅在本机解压使用，不上传素材包及其中的附带文件
+/可供选用的图片/
 
 # 载体可由 GUI/CLI 保存到任意位置；只提交四幅原始示例 BMP
 *.[bB][mM][pP]

@@ -77,7 +77,7 @@ bmp-lsb-steganography/
 └── .gitignore
 ```
 
-运行产生的载体默认由自检程序写入 `outputs/`，该目录被 Git 忽略。GUI 保存时可自行选择位置。BMP 文件及配套 `.lsb.json` 长度记录默认不提交，仅明确保留 `samples/` 中的四幅原始示例图；需要新增原始样例时，应在 `.gitignore` 中增加对应例外。原文档图片及旧压缩包保存在本地 `.local/` 中，也由忽略规则排除。
+运行产生的载体默认由自检程序写入 `outputs/`，该目录被 Git 忽略。GUI 保存时可自行选择位置。BMP 文件及配套 `.lsb.json` 长度记录默认不提交，仅明确保留 `samples/` 中的四幅原始示例图；需要新增原始样例时，应在 `.gitignore` 中增加对应例外。原文档参考截图保存在本地 `.local/reference/` 中，由忽略规则排除；旧代码压缩包和自检产物可清理，不影响程序运行。教师素材可解压到项目根目录的 `可供选用的图片/`，该目录也不提交，`tools/bmp_probe.py` 会自动定位其中的素材。
 
 ## 命令行与测试
 
@@ -110,7 +110,7 @@ python tools/verify_fixtures.py          # 34 张全量解析 + 第 27 页三用
 
 上传的是这套源码目录中的文件，**不需要压缩，也不需要解压步骤**。保留 `.github`、`.vscode`、`.gitignore` 和 `.gitattributes` 等以点开头的项目配置。
 
-使用 GitHub Desktop 或 Git 从项目根目录创建仓库时，忽略规则会排除 `.local/`、`outputs/`、Python 缓存、虚拟环境、压缩包和 IDE 私有配置。若用网页手动上传，请按上述项目结构选择文件；网页上传不会自动应用本地 `.gitignore`，不要选择 `.local/`、`outputs/`、`__pycache__/` 或虚拟环境。
+使用 GitHub Desktop 或 Git 从项目根目录创建仓库时，忽略规则会排除 `.local/`、`outputs/`、`可供选用的图片/`、Python 缓存、虚拟环境、压缩包和 IDE 私有配置。若用网页手动上传，请按上述项目结构选择文件；网页上传不会自动应用本地 `.gitignore`，不要选择 `.local/`、`outputs/`、`可供选用的图片/`、`__pycache__/` 或虚拟环境。
 
 本项目不含账号、访问令牌或个人机器的绝对路径配置。上传和仓库可见性由使用者自行设置。
 
