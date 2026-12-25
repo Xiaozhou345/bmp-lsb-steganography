@@ -35,6 +35,8 @@ class App:
             self.buttons[key] = button
         from noise_gui import run as run_noise
         ttk.Button(toolbar, text='随机噪声实验', command=lambda: run_noise(root)).pack(side='left')
+        from keyed_gui import run as run_keyed
+        ttk.Button(toolbar, text='带密钥随机间隔（附加④）', command=lambda: run_keyed(root)).pack(side='left')
         self.step = tk.StringVar(value='下一步：点击①打开原图；如果已有载体，可以直接点击④。')
         ttk.Label(root, textvariable=self.step, padding=(16,6), wraplength=1100).pack(fill='x')
         self.info = tk.StringVar(value='支持 8 位 256 灰度 BMP 和 24 位真彩 BMP。')
