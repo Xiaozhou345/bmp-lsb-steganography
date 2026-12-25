@@ -1,29 +1,17 @@
-from pathlib import Path
 import random
 
 from bmp_lsb import BMP, analyze
-from carrier_metadata import read_length, write_length
+from carrier_metadata import metadata_path, write_length
 
 
-def main():
-    root = Path(__file__).resolve().parent
-    source = root / "outputs" / "A" / "lake_carrier.bmp"
-    target = root / "outputs" / "A" / "lake_p100_k1_s42.bmp"
-
-    # 第一组实验参数
-    probability = 1.00
-    amplitude = 1
-    seed = 42
-
-    # 1. 读取载体和原消息
-    carrier = BMP.open(source)
-    length = read_length(source, carrier)
-    if length is None:
-        raise SystemExit("没有找到匹配的长度记录，请检查载体旁的 JSON 文件。")
-
-    original_message = carrier.extract(length)
-
-    # 2. 准备随机数和灰度值到调色板索引的映射
+def add_noise(carrier, probability, amplitude, seed):
+    """按样本独立抽取，均匀叠加 [-k, k] 的整数噪声。"""
+    if not 0 <= probability <= 1:
+        raise ValueError("加噪概率须为 0～100%。")
+    if type(amplitude) is not int or not 1 <= amplitude <= 255:
+        raise ValueError("噪声幅度须为 1～255 的整数。")
+    if type(seed) is not int or not 0 <= seed <= 4294967295:
+        raise ValueError("随机种子须为 0～4294967295 的整数。")
     rng = random.Random(seed)
     result = bytearray(carrier.data)
     inverse_palette = {
@@ -33,7 +21,7 @@ def main():
     selected = 0
     changed = 0
 
-    # 3. 对真实样本值加噪声，不修改文件头和调色板
+    # 对真实样本值加噪声，不修改文件头和调色板
     for position in carrier.positions():
         if rng.random() < probability:
             selected += 1
@@ -50,16 +38,33 @@ def main():
                 else new_value
             )
 
-    # 4. 保存加噪图片，并记录同样的消息长度
-    noisy = BMP.parse(result)
-    if target.exists() or Path(str(target) + ".lsb.json").exists():
-        raise SystemExit("输出文件已存在，请更换 target 文件名后再运行。")
+    return BMP.parse(result), selected, changed
 
-    with target.open("xb") as output:
-        output.write(noisy.data)
-    write_length(target, noisy, length)
 
-    # 5. 从磁盘重新读取，再提取消息
+def save_image(folder, name, bmp, length):
+    folder.mkdir(parents=True, exist_ok=True)
+    for i in range(10000):
+        suffix = f"_{i}" if i else ""
+        path = folder / f"{name}{suffix}.bmp"
+        if metadata_path(path).exists():
+            continue
+        try:
+            output = path.open("xb")
+        except FileExistsError:
+            continue
+        with output:
+            output.write(bmp.data)
+        write_length(path, bmp, length)
+        return path
+    raise FileExistsError("同名实验结果过多，请更换输出目录。")
+
+
+def experiment(carrier, length, probability, amplitude, seed, folder, name):
+    if type(length) is not int or not 1 <= length <= carrier.capacity:
+        raise ValueError(f"消息长度须为 1～{carrier.capacity} 字节。")
+    original_message = carrier.extract(length)
+    noisy, selected, changed = add_noise(carrier, probability, amplitude, seed)
+    target = save_image(folder, name, noisy, length)
     reopened = BMP.open(target)
     extracted = reopened.extract(length)
 
@@ -72,24 +77,12 @@ def main():
         for before, after in zip(original_message, extracted)
     )
     quality = analyze(carrier, reopened)
-    psnr = quality["psnr_db"]
-
-    print(f"参数：p={probability}，k={amplitude}，seed={seed}")
-    print(f"消息长度：{length} 字节")
-    print(f"选中样本：{selected}，实际修改：{changed}")
-    print(f"错误字节：{wrong_bytes}/{length}")
-    print(f"字节正确率：{1 - wrong_bytes / length:.2%}")
-    print(f"比特错误率：{wrong_bits / (length * 8):.2%}")
-    print(f"是否完整恢复：{extracted == original_message}")
-    print(f"MSE：{quality['mse']:.6f}")
-    print("PSNR：" + ("∞" if psnr is None else f"{psnr:.4f} dB"))
-    print(f"加噪图片：{target}")
-
-    try:
-        print("提取文本：" + extracted.decode("utf-8"))
-    except UnicodeDecodeError:
-        print("提取结果已不是有效 UTF-8，原始字节：" + extracted.hex(" "))
+    return dict(quality, selected=selected, changed=changed, target=target,
+                noisy=reopened, before=original_message, after=extracted,
+                wrong_bytes=wrong_bytes, wrong_bits=wrong_bits,
+                accuracy=1 - wrong_bytes / length, ber=wrong_bits / (length * 8))
 
 
 if __name__ == "__main__":
-    main()
+    from noise_gui import run
+    run()
