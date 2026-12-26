@@ -34,9 +34,15 @@ class App:
             button.pack(side='left', padx=3)
             self.buttons[key] = button
         from noise_gui import run as run_noise
-        ttk.Button(toolbar, text='随机噪声实验', command=lambda: run_noise(root)).pack(side='left')
+        experiments = ttk.Frame(root, padding=(16, 0, 16, 6))
+        experiments.pack(fill='x')
+        ttk.Label(experiments, text='附加实验：').pack(side='left')
+        ttk.Button(experiments, text='随机噪声（①）', command=lambda: run_noise(root)).pack(side='left', padx=4)
+        from robustness_gui import run as run_robustness
+        ttk.Button(experiments, text='JPEG 压缩与剪裁（②③）',
+                   command=lambda: run_robustness(root)).pack(side='left', padx=4)
         from keyed_gui import run as run_keyed
-        ttk.Button(toolbar, text='带密钥随机间隔（附加④）', command=lambda: run_keyed(root)).pack(side='left')
+        ttk.Button(experiments, text='带密钥随机间隔（④）', command=lambda: run_keyed(root)).pack(side='left', padx=4)
         self.step = tk.StringVar(value='下一步：点击①打开原图；如果已有载体，可以直接点击④。')
         ttk.Label(root, textvariable=self.step, padding=(16,6), wraplength=1100).pack(fill='x')
         self.info = tk.StringVar(value='支持 8 位 256 灰度 BMP 和 24 位真彩 BMP。')
