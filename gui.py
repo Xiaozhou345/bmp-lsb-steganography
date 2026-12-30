@@ -38,11 +38,11 @@ class App:
         experiments.pack(fill='x')
         ttk.Label(experiments, text='附加实验：').pack(side='left')
         ttk.Button(experiments, text='随机噪声（①）', command=lambda: run_noise(root)).pack(side='left', padx=4)
-        from robustness_gui import run as run_robustness
-        ttk.Button(experiments, text='JPEG 压缩与剪裁（②③）',
-                   command=lambda: run_robustness(root)).pack(side='left', padx=4)
         from keyed_gui import run as run_keyed
         ttk.Button(experiments, text='带密钥随机间隔（④）', command=lambda: run_keyed(root)).pack(side='left', padx=4)
+        from robustness_gui import run as run_robustness
+        ttk.Button(experiments, text='JPEG 往返 + 剪裁（②③）',
+                   command=lambda: run_robustness(root)).pack(side='left', padx=4)
         self.step = tk.StringVar(value='下一步：点击①打开原图；如果已有载体，可以直接点击④。')
         ttk.Label(root, textvariable=self.step, padding=(16,6), wraplength=1100).pack(fill='x')
         self.info = tk.StringVar(value='支持 8 位 256 灰度 BMP 和 24 位真彩 BMP。')
@@ -271,16 +271,20 @@ class App:
             if length <= 0:
                 raise ValueError('请输入大于零的消息字节数。')
             payload = self.carrier.extract(length)
-            try:
-                text = payload.decode('utf-8')
-            except UnicodeDecodeError:
-                raise ValueError('提取结果不是有效 UTF-8 文本，请检查载体和消息字节数。') from None
+            text = payload.decode('utf-8', errors='replace')
+            if '\ufffd' in text:
+                text += '\n\n原始字节（HEX）：\n' + payload.hex(' ')
             self.clear_result()
             self.result.configure(state='normal')
             self.result.insert('1.0',text)
             self.result.configure(state='disabled')
-            self.step.set('提取完成：结果显示在下方。点击④读取其他载体，点击①开始新的嵌入。')
-            self.stats.set(f'提取完成：{len(payload)} 字节，{len(text)} 个字符；十六进制 {payload.hex(" ")}')
+            self.step.set('提取完成：结果显示在下方。乱码会按替代字符显示，并附原始字节 HEX。')
+            try:
+                decoded = payload.decode('utf-8')
+                detail = f'{len(payload)} 字节，{len(decoded)} 个字符'
+            except UnicodeDecodeError:
+                detail = f'{len(payload)} 字节，含乱码，已同时显示原始字节十六进制'
+            self.stats.set(f'提取完成：{detail}。')
         self.guard(action)
 
 
