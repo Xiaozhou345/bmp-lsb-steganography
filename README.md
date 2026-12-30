@@ -54,13 +54,9 @@ Windows 也可以双击 `run.bat`。如果提示缺少 `_tkinter`，请在 Pytho
 
 每个灰度值或 B、G、R 分量独立按概率选中，再等概率地加上 −k 到 +k 之间的整数并限制在 0～255。幅度 k 取 1～255。由于增量可能为 0，选中数可能大于实际修改数。相同输入与参数可重复得到相同结果。
 
-## JPEG 压缩与剪裁（附加②③）
+## 附加②③：JPEG 压缩与剪裁
 
-运行 `python main.py`，点击 **JPEG 压缩与剪裁（②③）**；也可运行 `python robustness_gui.py` 单独打开。
-
-默认加载彩色演示图。输入消息后，先选“原图对照”并运行剪裁，再分别运行 JPEG 往返、顶部和底部剪裁。三列显示原图、载体和处理图，下方显示消息、十六进制、BER、正确字节数和完整恢复状态。点击历史记录可重新查看对应实验。JPEG 在后台执行，质量可选 1～100，采样支持 420/444。裁剪宽度须为 4 的倍数；很小的图片应直接填写合适的矩形参数。
-
-每次从原图重新嵌入，处理不会累积。结果自动保存在 `outputs/B/ui/` 的独立目录，包括 `carrier.bmp`、`result.bmp`、`metrics.json`，JPEG 实验还保存 `roundtrip.jpg`。JPEG 模式仅支持 24 位彩色图，剪裁也支持 8 位灰度图。BER 只统计共有长度，是否完整恢复同时检查消息长度和内容。窗口使用项目自己的 JPEG 编解码器，课程要求的画图手工往返仍可另行演示。
+这两项按课件在 Windows 画图中手工处理。先在主界面打开 BMP、输入消息、嵌入并保存载体 BMP。在画图中另存为 JPEG，再重新打开 JPEG 并另存为 24 位 BMP；剪裁实验也从原始载体开始，在画图中剪裁并另存为 BMP。主界面顶部的 **JPEG 往返 + 剪裁（②③）** 窗口会读取原载体记录的消息长度，再提取处理后的 BMP。乱码也会显示，并附带提取字节的 HEX。记录提取内容是否与原文一致；提取失败或乱码也是实验结果。
 
 ## 项目结构
 
@@ -74,15 +70,12 @@ bmp-lsb-steganography/
 ├── length_header.py         # 图内长度头（容量 ≥ 5 字节时启用）
 ├── carrier_metadata.py      # 配套长度记录的保存与校验
 ├── keyed_lsb.py             # 带密钥随机间隔 LSB（附加④）
-├── robustness.py            # JPEG 往返 / 剪裁的鲁棒性度量（附加②③）
 ├── demo_keyed.py            # 附加④ 实验演示
-├── demo_robustness.py       # 附加②③ 实验演示
 ├── make_samples.py          # 手工生成样例 BMP
 ├── verify_project.py        # GUI 流程与磁盘读写自检
 ├── run.bat                  # Windows 启动脚本
 ├── tools/
 │   ├── bmp_probe.py         # 素材头部探测（只读 54 字节）
-│   ├── jpeg_roundtrip.py    # 纯标准库基线 JPEG 编解码（复现画图另存步骤）
 │   └── verify_fixtures.py   # 教师素材全量回归 + 第 27 页用例
 ├── tests/
 │   ├── __init__.py
@@ -90,13 +83,12 @@ bmp-lsb-steganography/
 │   ├── test_metadata.py     # 长度记录测试
 │   ├── test_length_header.py     # 图内长度头测试
 │   ├── test_keyed.py        # 带密钥随机间隔测试
-│   ├── test_robustness.py   # JPEG 往返 / 剪裁测试
 │   └── test_teacher_fixtures.py  # 教师素材回归（无素材时自动跳过）
 ├── samples/                 # 四幅可直接使用的原始示例 BMP
 ├── docs/
 │   ├── 作业要求与算法说明.md
 │   ├── 接口约定.md          # 底座冻结接口与放宽校验的理由
-│   ├── 第6章_压缩与剪裁.md  # 附加②③ 的方法、结果与分析
+│   ├── 第6章_压缩与剪裁.md  # 附加②③ 的操作、结果与分析
 │   └── figs/                # 第 6 章的插图（PNG/JPEG）
 ├── .vscode/                 # 可共享的运行与测试配置
 ├── .github/workflows/       # GitHub Actions 核心测试
@@ -125,13 +117,10 @@ python -m unittest discover -s tests -v
 附加实验相关（第 5～7 章，产物写入被 Git 忽略的 `outputs/`）：
 
 ```bash
-python -X utf8 demo_robustness.py        # 附加②③：JPEG 质量/比特平面/剪裁矩阵 + 插图
 python -X utf8 demo_keyed.py             # 附加④：密钥随机间隔 LSB + 插图
-python -X utf8 tools/jpeg_roundtrip.py --input outputs/B/carrier_hidden.bmp \
     --jpeg outputs/B/round.jpg --bmp outputs/B/round.bmp --quality 90
 ```
 
-`tools/jpeg_roundtrip.py` 用标准库实现基线 JPEG 编解码，只为复现"画图另存 JPEG"这一步；隐写与提取仍走 `bmp_lsb.py`，不引入任何图像库。
 
 教师素材相关（需要本机有“可供选用的图片”目录，否则相关测试自动跳过）：
 
@@ -140,7 +129,7 @@ python tools/bmp_probe.py --fail-only    # 只看解析器会拒收/需特殊处
 python tools/verify_fixtures.py          # 34 张全量解析 + 第 27 页三用例 + 尾随字节，重新生成 docs/素材核查.md
 ```
 
-测试覆盖小图指定用例、超长拒绝、UTF-8、两种位深、两种扫描方向、灰度调色板映射、满容量、文件头和异常输入、图内长度头、带密钥随机间隔、JPEG 往返与剪裁（含纯标准库 JPEG 编解码器回归），以及教师素材回归（4X2/4X4 真实图用例、`biSizeImage` 误写、尾随字节保留）。GitHub Actions 在推送或创建拉取请求后运行核心测试；GUI 自检在带 Tkinter 的桌面环境中手动运行。
+测试覆盖小图指定用例、超长拒绝、UTF-8、两种位深、两种扫描方向、灰度调色板映射、满容量、文件头和异常输入、图内长度头、带密钥随机间隔，以及教师素材回归（4X2/4X4 真实图用例、`biSizeImage` 误写、尾随字节保留）。JPEG 压缩和剪裁由画图手工完成并在主界面提取。GitHub Actions 在推送或创建拉取请求后运行核心测试；GUI 自检在带 Tkinter 的桌面环境中手动运行。
 
 底座接口与两处放宽校验的理由见 [接口约定](docs/接口约定.md)：`bmp_lsb.py` 已冻结，新增实验能力一律新建模块。
 
